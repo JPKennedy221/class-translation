@@ -1,277 +1,435 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Live English → Español Translator</title>
-  <script src="https://cdn.jsdelivr.net/npm/microsoft-cognitiveservices-speech-sdk@1.45.0/distrib/browser/microsoft.cognitiveservices.speech.sdk.bundle-min.js"></script>
-  <link rel="stylesheet" href="classless.css" />
-  <!-- <style>
-    :root { --bg:#0f172a; --fg:#e2e8f0; --muted:#94a3b8; --card:#111827; --accent:#22d3ee; }
-    html,body{height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial,sans-serif;background:var(--bg);color:var(--fg);} 
-    .wrap{max-width:900px;margin:0 auto;padding:24px;}
-    header{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
-    h1{font-size:20px;margin:0;}
-    .controls{display:flex;gap:8px;flex-wrap:wrap}
-    button{border:0;border-radius:12px;padding:10px 14px;font-weight:600;cursor:pointer;background:#1f2937;color:#fff}
-    button.primary{background:var(--accent);color:#0b1020}
-    button:disabled{opacity:.45;cursor:not-allowed}
-    .row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-    .panel{background:var(--card);border-radius:16px;padding:12px;min-height:240px;display:flex;flex-direction:column}
-    .panel h2{font-size:14px;margin:4px 0 8px;color:var(--muted);}
-    .scroll{flex:1;overflow:auto;border:1px solid #1f2937;border-radius:10px;padding:10px;background:#0b1220}
-    .partial{opacity:.7}
-    .badge{display:inline-block;padding:2px 8px;border-radius:999px;background:#0b1220;border:1px solid #1f2937;color:#94a3b8;font-size:12px;margin-left:8px}
-    footer{margin-top:14px;color:#94a3b8;font-size:12px}
-    .settings{display:flex;gap:12px;align-items:center}
-    select, input[type="checkbox"]{background:#0b1220;color:#e2e8f0;border:1px solid #1f2937;border-radius:8px;padding:8px}
-    .latency{font-variant-numeric:tabular-nums}
-  </style>
--->
-</head>
-<body>
-  <div class="wrap">
-    <header>
-      <h1>Live English → Español Translator <span class="badge" id="status">idle</span></h1>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Math</title>
+    <script src="https://cdn.jsdelivr.net/npm/microsoft-cognitiveservices-speech-sdk@1.45.0/distrib/browser/microsoft.cognitiveservices.speech.sdk.bundle-min.js"></script>
+    <link rel="stylesheet" href="classless.css" />
+  </head>
+  <body>
+    <!-- GLOBAL BANNER (visible to all) -->
+    <div class="banner" id="banner">
+      <span class="dot" id="liveDot" title="Host status"></span>
+      <span id="hostStatus">Host: unknown</span>
+      <span>•</span>
+      <span id="langInfo">Spoken: — → Target: —</span>
+    </div>
+
+    <!-- CONTROLS (hidden entirely for followers) -->
+    <details id="controlsPanel" open>
+      <summary>Menu</summary>
       <div class="controls">
-        <button id="startBtn" class="primary">Start mic</button>
+        <button id="startBtn" class="primary">Start</button>
         <button id="stopBtn" disabled>Stop</button>
+        <span>Status <span class="badge" id="status">idle</span></span>
+        <span class="latency">Latency: <span id="lat">–</span> ms</span>
       </div>
-    </header>
+      <div class="settings">
+        <label>
+          Spoken:
+          <select id="recogLang">
+            <option selected="selected" value="en-US">English (US)</option>
+            <option value="es-DO">Spanish (Dominican Republic)</option>
+            <option value="es-MX">Spanish (Mexico)</option>
+            <option value="es-AR">Spanish (Argentina)</option>
+            <option value="es-BO">Spanish (Bolivia)</option>
+            <option value="es-CL">Spanish (Chile)</option>
+            <option value="es-CO">Spanish (Colombia)</option>
+            <option value="es-CR">Spanish (Costa Rica)</option>
+            <option value="es-CU">Spanish (Cuba)</option>
+            <option value="es-EC">Spanish (Ecuador)</option>
+            <option value="es-ES">Spanish (Spain)</option>
+            <option value="es-GQ">Spanish (Equatorial Guinea)</option>
+            <option value="es-GT">Spanish (Guatemala)</option>
+            <option value="es-HN">Spanish (Honduras)</option>
+            <option value="es-NI">Spanish (Nicaragua)</option>
+            <option value="es-PA">Spanish (Panama)</option>
+            <option value="es-PE">Spanish (Peru)</option>
+            <option value="es-PR">Spanish (Puerto Rico)</option>
+            <option value="es-PY">Spanish (Paraguay)</option>
+            <option value="es-SV">Spanish (El Salvador)</option>
+            <option value="es-US">Spanish (United States)</option>
+            <option value="es-UY">Spanish (Uruguay)</option>
+            <option value="es-VE">Spanish (Venezuela)</option>
+          </select>
+        </label>
+        <label>
+          Target:
+          <select id="targetLang">
+            <option value="en-US">English (US)</option>
+            <option selected="selected" value="es-DO">
+              Spanish (Dominican Republic)
+            </option>
+            <option value="es-MX">Spanish (Mexico)</option>
+            <option value="es-AR">Spanish (Argentina)</option>
+            <option value="es-BO">Spanish (Bolivia)</option>
+            <option value="es-CL">Spanish (Chile)</option>
+            <option value="es-CO">Spanish (Colombia)</option>
+            <option value="es-CR">Spanish (Costa Rica)</option>
+            <option value="es-CU">Spanish (Cuba)</option>
+            <option value="es-EC">Spanish (Ecuador)</option>
+            <option value="es-ES">Spanish (Spain)</option>
+            <option value="es-GQ">Spanish (Equatorial Guinea)</option>
+            <option value="es-GT">Spanish (Guatemala)</option>
+            <option value="es-HN">Spanish (Honduras)</option>
+            <option value="es-NI">Spanish (Nicaragua)</option>
+            <option value="es-PA">Spanish (Panama)</option>
+            <option value="es-PE">Spanish (Peru)</option>
+            <option value="es-PR">Spanish (Puerto Rico)</option>
+            <option value="es-PY">Spanish (Paraguay)</option>
+            <option value="es-SV">Spanish (El Salvador)</option>
+            <option value="es-US">Spanish (United States)</option>
+            <option value="es-UY">Spanish (Uruguay)</option>
+            <option value="es-VE">Spanish (Venezuela)</option>
+          </select>
+        </label>
+        <span style="display: none">
+          <label title="Reduce ums/uhs, add punctuation & casing">
+            “TrueText” cleanup <input type="checkbox" id="trueText" checked />
+          </label>
+          <label title="Mask or remove profanity">
+            <span>Profanity</span>
+            <select id="profanity">
+              <option value="masked">masked</option>
+              <option value="removed">removed</option>
+              <option value="raw">raw</option>
+            </select>
+          </label>
+        </span>
+      </div>
+    </details>
 
-    <div class="settings">
-      <label>Recognition lang:
-        <select id="recogLang">
-          <option value="en-US">English (US)</option>
-          <option value="en-GB">English (UK)</option>
-        </select>
-      </label>
-      <label>Target:
-        <select id="targetLang">
-          <option value="es">Español (es)</option>
-          <option value="es-MX">Español (México)</option>
-          <option value="es-ES">Español (España)</option>
-        </select>
-      </label>
-      <label title="Reduce ums/uhs, add punctuation & casing">“TrueText” cleanup
-        <input type="checkbox" id="trueText" checked />
-      </label>
-      <label title="Mask or remove profanity"><span>Profanity</span>
-        <select id="profanity">
-          <option value="masked">masked</option>
-          <option value="removed">removed</option>
-          <option value="raw">raw</option>
-        </select>
-      </label>
-      <span class="latency">Latency: <span id="lat">–</span> ms</span>
-    </div>
-
-    <div class="row" style="margin-top:12px">
-      <div class="panel">
-        <h2>English (recognized)</h2>
-        <div id="en" class="scroll"></div>
-      </div>
-      <div class="panel">
-        <h2>Español (translated)</h2>
-        <div id="es" class="scroll"></div>
-      </div>
-    </div>
+    <!-- FEED (newest at top) -->
+    <details open>
+      <summary>Live Feed</summary>
+      <div id="feed" class="scroll"></div>
+    </details>
 
     <footer>
-      Uses Azure AI Speech SDK in the browser. Auth token is fetched from your server; never expose your key in client code.
+      <code><a href="?host=1">Become Host</a></code
+      >.
     </footer>
-  </div>
 
-<script>
-  // === CONFIG ===
-  const TOKEN_URL = "/token";
+    <script>
+      const TOKEN_URL = "/token";
+      const IS_HOST = new URLSearchParams(location.search).get("host") === "1";
 
-  let recognizer; let startedAt = 0; let refreshTimer = null;
-  const statusEl = document.getElementById('status');
-  const enEl = document.getElementById('en');
-  const esEl = document.getElementById('es');
-  const latEl = document.getElementById('lat');
-  const startBtn = document.getElementById('startBtn');
-  const stopBtn = document.getElementById('stopBtn');
+      // DOM
+      const controlsPanel = document.getElementById("controlsPanel");
+      const startBtn = document.getElementById("startBtn");
+      const stopBtn = document.getElementById("stopBtn");
+      const statusEl = document.getElementById("status");
+      const latEl = document.getElementById("lat");
+      const feedEl = document.getElementById("feed");
+      const recogSel = document.getElementById("recogLang");
+      const targetSel = document.getElementById("targetLang");
+      const hostStatusEl = document.getElementById("hostStatus");
+      const langInfoEl = document.getElementById("langInfo");
+      const liveDot = document.getElementById("liveDot");
 
-  function setStatus(s){ statusEl.textContent = s; }
-  function append(el, text, partial=false){
-    const p = document.createElement('div');
-    p.textContent = text; if(partial) p.className='partial';
-    el.appendChild(p); el.scrollTop = el.scrollHeight;
-  }
+      // Helpers
+      function setStatus(s) {
+        statusEl.textContent = s;
+        updateBannerStatus(s);
+      }
+      function labelFor(sel) {
+        return sel.options[sel.selectedIndex].text;
+      }
+      function insertAtTop(container, node) {
+        if (container.firstChild)
+          container.insertBefore(node, container.firstChild);
+        else container.appendChild(node);
+      }
+      function appendMergedTop(text, partial = false) {
+        const div = document.createElement("div");
+        if (partial) div.className = "partial";
+        div.textContent = text;
+        insertAtTop(feedEl, div);
+        return div;
+      }
+      function mergedText(esText, enText) {
+        const es = (esText || "").trim();
+        const en = (enText || "").trim();
+        if (!es && !en) return "";
+        let out = `${es}`;
+        if (en) out += `\n${en}\n\n`;
+        return out;
+      }
+      function updateBannerStatus(s) {
+        hostStatusEl.textContent = `Host: ${s}`;
+        if (s === "listening" || s === "session started") {
+          liveDot.classList.add("live");
+        } else {
+          liveDot.classList.remove("live");
+        }
+      }
+      function updateBannerLangs(recogLabel, targetLabel) {
+        langInfoEl.textContent = `Spoken: ${recogLabel} → Target: ${targetLabel}`;
+      }
 
-  async function getAuth(){
-    const res = await fetch(TOKEN_URL, { cache: 'no-store' });
-    if(!res.ok) throw new Error('Failed to fetch token');
-    return res.json(); // { token, region }
-  }
+      // Broadcast
+      let lastBroadcast = 0;
+      async function broadcast(kind, merged) {
+        if (kind === "partial") {
+          const now = performance.now();
+          if (now - lastBroadcast < 250) return;
+          lastBroadcast = now;
+        }
+        try {
+          await fetch("/broadcast", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ kind, merged, ts: Date.now() }),
+          });
+        } catch (e) {
+          console.warn("broadcast failed", e);
+        }
+      }
+      async function postHost(status) {
+        const body = {
+          status,
+          recogLang: recogSel.value,
+          recogLabel: labelFor(recogSel),
+          targetLang: targetSel.value,
+          targetLabel: labelFor(targetSel),
+          ts: Date.now(),
+        };
+        try {
+          await fetch("/host", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+        } catch (e) {
+          console.warn("host meta failed", e);
+        }
+      }
 
-  function scheduleTokenRefresh(intervalMs = 9 * 60 * 1000){
-    clearTimeout(refreshTimer);
-    refreshTimer = setTimeout(async () => {
-      try {
-        const { token } = await getAuth();
+      // Followers subscribe
+      function followStream() {
+        let feedPartialEl = null;
+        const esrc = new EventSource("/events");
+        esrc.onmessage = (e) => {
+          const msg = JSON.parse(e.data);
+          if (msg.kind === "host") {
+            updateBannerStatus(msg.status || "idle");
+            updateBannerLangs(
+              msg.recogLabel || msg.recogLang,
+              msg.targetLabel || msg.targetLang
+            );
+            return;
+          }
+          const line = msg.merged;
+          if (!line) return;
+          if (msg.kind === "partial") {
+            if (!feedPartialEl) feedPartialEl = appendMergedTop(line, true);
+            else feedPartialEl.textContent = line;
+          } else {
+            if (feedPartialEl) {
+              feedPartialEl.textContent = line;
+              feedPartialEl.classList.remove("partial");
+              feedPartialEl = null;
+            } else {
+              appendMergedTop(line, false);
+            }
+          }
+        };
+        esrc.onerror = () => updateBannerStatus("connection lost (retrying…)");
+        updateBannerStatus("following…");
+      }
+
+      // Azure Speech host
+      let recognizer,
+        refreshTimer = null,
+        startedAt = 0;
+
+      async function getAuth() {
+        const res = await fetch(TOKEN_URL, { cache: "no-store" });
+        if (!res.ok) throw new Error("Failed to fetch token");
+        return res.json(); // { token, region }
+      }
+      function scheduleTokenRefresh(intervalMs = 9 * 60 * 1000) {
+        clearTimeout(refreshTimer);
+        refreshTimer = setTimeout(async () => {
+          try {
+            const { token } = await getAuth();
+            if (recognizer) recognizer.authorizationToken = token;
+            scheduleTokenRefresh(intervalMs);
+          } catch {
+            scheduleTokenRefresh(60 * 1000);
+          }
+        }, intervalMs);
+      }
+
+      async function start() {
+        if (!IS_HOST) return;
+        startBtn.disabled = true;
+        stopBtn.disabled = false;
+        setStatus("authorizing…");
+        await postHost("authorizing…");
+        try {
+          const { token, region } = await getAuth();
+          const sdk = window.SpeechSDK;
+          const cfg = sdk.SpeechTranslationConfig.fromAuthorizationToken(
+            token,
+            region
+          );
+          cfg.speechRecognitionLanguage = recogSel.value;
+          const tgt = targetSel.value;
+          cfg.addTargetLanguage(tgt);
+          cfg.setProperty(
+            sdk.PropertyId.SpeechServiceResponse_StablePartialResultThreshold,
+            "3"
+          );
+          cfg.setProperty(
+            sdk.PropertyId.SpeechServiceConnection_EndSilenceTimeoutMs,
+            "1600"
+          );
+          cfg.setProperty(
+            sdk.PropertyId.SpeechServiceConnection_InitialSilenceTimeoutMs,
+            "5000"
+          );
+          if (document.getElementById("trueText")?.checked) {
+            cfg.setProperty(
+              sdk.PropertyId.SpeechServiceResponse_PostProcessingOption,
+              "TrueText"
+            );
+          }
+          const profSel = document.getElementById("profanity");
+          if (profSel) {
+            cfg.setProperty(
+              sdk.PropertyId.SpeechServiceResponse_ProfanityOption,
+              profSel.value
+            );
+          }
+
+          // mic
+          let audioCfg;
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({
+              audio: {
+                echoCancellation: true,
+                noiseSuppression: true,
+                autoGainControl: false,
+              },
+            });
+            audioCfg = sdk.AudioConfig.fromStreamInput(stream);
+          } catch {
+            audioCfg = sdk.AudioConfig.fromDefaultMicrophoneInput();
+          }
+
+          recognizer = new sdk.TranslationRecognizer(cfg, audioCfg);
+          scheduleTokenRefresh();
+
+          // reset UI
+          feedEl.innerHTML = "";
+          let feedPartialEl = null;
+
+          startedAt = performance.now();
+          setStatus("listening…");
+          await postHost("listening");
+
+          // partials
+          recognizer.recognizing = (s, e) => {
+            const it = e.result?.text;
+            const trans = e.result?.translations?.get(tgt);
+            const line = mergedText(trans, it);
+            if (!line) return;
+            if (!feedPartialEl) feedPartialEl = appendMergedTop(line, true);
+            else feedPartialEl.textContent = line;
+            broadcast("partial", line);
+          };
+
+          // finals
+          recognizer.recognized = (s, e) => {
+            const it = (e.result?.text || "").trim();
+            const trans = (e.result?.translations?.get(tgt) || "").trim();
+            const line = mergedText(trans, it);
+            if (!line) return;
+            if (feedPartialEl) {
+              feedPartialEl.textContent = line;
+              feedPartialEl.classList.remove("partial");
+              feedPartialEl = null;
+            } else appendMergedTop(line, false);
+            broadcast("final", line);
+            latEl.textContent = Math.round(performance.now() - startedAt);
+            startedAt = performance.now();
+          };
+
+          recognizer.canceled = (s, e) => {
+            console.warn("canceled", e);
+            setStatus(`canceled`);
+            postHost("canceled");
+            stop();
+          };
+
+          recognizer.sessionStarted = () => {
+            setStatus("session started");
+            postHost("session started");
+          };
+          recognizer.sessionStopped = () => {
+            setStatus("session stopped");
+            postHost("session stopped");
+          };
+
+          recognizer.startContinuousRecognitionAsync();
+        } catch (err) {
+          console.error(err);
+          setStatus("error");
+          postHost("error");
+          startBtn.disabled = false;
+          stopBtn.disabled = true;
+          alert(err.message || err);
+        }
+      }
+
+      function stop() {
+        if (!IS_HOST) return;
+        stopBtn.disabled = true;
+        clearTimeout(refreshTimer);
         if (recognizer) {
-          recognizer.authorizationToken = token; // hot-swap token
-          setStatus('token refreshed');
+          recognizer.stopContinuousRecognitionAsync(
+            () => {
+              recognizer.close();
+              recognizer = undefined;
+              setStatus("idle");
+              postHost("idle");
+              startBtn.disabled = false;
+            },
+            () => {
+              setStatus("idle");
+              postHost("idle");
+              startBtn.disabled = false;
+            }
+          );
+        } else {
+          setStatus("idle");
+          postHost("idle");
+          startBtn.disabled = false;
         }
-        scheduleTokenRefresh(intervalMs);
-      } catch (err){
-        console.error('Token refresh failed:', err);
-        scheduleTokenRefresh(60 * 1000);
-      }
-    }, intervalMs);
-  }
-
-  function normalize(s){ return (s || '').trim(); }
-
-  async function start(){
-    startBtn.disabled = true; stopBtn.disabled = false; setStatus('authorizing…');
-    try{
-      const { token, region } = await getAuth();
-      const sdk = window.SpeechSDK;
-      const translationConfig = sdk.SpeechTranslationConfig.fromAuthorizationToken(token, region);
-      translationConfig.speechRecognitionLanguage = document.getElementById('recogLang').value;
-      const tgt = document.getElementById('targetLang').value;
-      translationConfig.addTargetLanguage(tgt);
-
-      // Smoothing & endpointing
-      translationConfig.setProperty(sdk.PropertyId.SpeechServiceResponse_StablePartialResultThreshold,'3');
-      translationConfig.setProperty(sdk.PropertyId.SpeechServiceConnection_EndSilenceTimeoutMs,'1600');
-      translationConfig.setProperty(sdk.PropertyId.SpeechServiceConnection_InitialSilenceTimeoutMs,'5000');
-
-      if(document.getElementById('trueText').checked){
-        translationConfig.setProperty(sdk.PropertyId.SpeechServiceResponse_PostProcessingOption, 'TrueText');
-      }
-      translationConfig.setProperty(sdk.PropertyId.SpeechServiceResponse_ProfanityOption, document.getElementById('profanity').value);
-
-      // Prefer high-quality mic capture; fallback to default mic
-      let audioConfig;
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false }
-        });
-        audioConfig = sdk.AudioConfig.fromStreamInput(stream);
-      } catch(e){
-        console.warn('getUserMedia failed, falling back to default mic', e);
-        audioConfig = sdk.AudioConfig.fromDefaultMicrophoneInput();
       }
 
-      recognizer = new sdk.TranslationRecognizer(translationConfig, audioConfig);
-      scheduleTokenRefresh();
+      // Host language change → broadcast meta immediately
+      function notifyLangs() {
+        if (IS_HOST) postHost(statusEl.textContent || "idle");
+      }
+      recogSel.addEventListener("change", notifyLangs);
+      targetSel.addEventListener("change", notifyLangs);
 
-      enEl.innerHTML = ''; esEl.innerHTML = '';
-      startedAt = performance.now(); setStatus('listening…');
+      // Wire buttons
+      startBtn.addEventListener("click", start);
+      stopBtn.addEventListener("click", stop);
 
-      // PARTIALS: replace in-place + throttle
-      let enPartialEl = null, esPartialEl = null;
-      let lastUpdate = 0;
-      const throttleMs = 250;
-
-      recognizer.recognizing = (s, e) => {
-        const now = performance.now();
-        if (now - lastUpdate < throttleMs) return;
-        lastUpdate = now;
-        const it = e.result?.text;
-        const trans = e.result?.translations?.get(tgt);
-        if (it) {
-          if (!enPartialEl) { enPartialEl = document.createElement('div'); enPartialEl.className = 'partial'; enEl.appendChild(enPartialEl); }
-          enPartialEl.textContent = it;
-          enEl.scrollTop = enEl.scrollHeight;
-        }
-        if (trans) {
-          if (!esPartialEl) { esPartialEl = document.createElement('div'); esPartialEl.className = 'partial'; esEl.appendChild(esPartialEl); }
-          esPartialEl.textContent = trans;
-          esEl.scrollTop = esEl.scrollHeight;
-        }
-      };
-
-      // FINAL AGGREGATION: build complete sentences before committing
-      let enBuf = '', esBuf = '';
-      let enBuildEl = null, esBuildEl = null;
-      const SENTENCE_END = /[.!?…¡¿]\s*$/;
-      let lastFinalEn = '', lastFinalEs = '';
-
-      recognizer.recognized = (s, e) => {
-        const it = normalize(e.result?.text);
-        const trans = normalize(e.result?.translations?.get(tgt));
-
-        // Remove raw partials (we'll manage our own aggregates)
-        if (enPartialEl) { enPartialEl.remove(); enPartialEl = null; }
-        if (esPartialEl) { esPartialEl.remove(); esPartialEl = null; }
-
-        // English
-        if (it && it !== lastFinalEn) {
-          enBuf = (enBuf ? (enBuf + (enBuf.endsWith('-') ? '' : ' ') + it) : it).trim();
-          if (!enBuildEl) { enBuildEl = document.createElement('div'); enBuildEl.className = 'partial'; enEl.appendChild(enBuildEl); }
-          enBuildEl.textContent = enBuf;
-          if (SENTENCE_END.test(enBuf)) {
-            enBuildEl.classList.remove('partial'); enBuildEl = null;
-            lastFinalEn = enBuf; enBuf = '';
-          }
-          enEl.scrollTop = enEl.scrollHeight;
-        }
-
-        // Spanish
-        if (trans && trans !== lastFinalEs) {
-          esBuf = (esBuf ? (esBuf + (esBuf.endsWith('-') ? '' : ' ') + trans) : trans).trim();
-          if (!esBuildEl) { esBuildEl = document.createElement('div'); esBuildEl.className = 'partial'; esEl.appendChild(esBuildEl); }
-          esBuildEl.textContent = esBuf;
-          if (SENTENCE_END.test(esBuf)) {
-            esBuildEl.classList.remove('partial'); esBuildEl = null;
-            lastFinalEs = esBuf; esBuf = '';
-          }
-          esEl.scrollTop = esEl.scrollHeight;
-        }
-
-        latEl.textContent = Math.round(performance.now() - startedAt);
-        startedAt = performance.now();
-      };
-
-      recognizer.canceled = (s, e) => {
-        console.warn('canceled', e);
-        setStatus(`canceled: ${e.errorDetails || e.reason}`);
-        stop();
-      };
-
-      recognizer.sessionStarted = () => setStatus('session started');
-      recognizer.sessionStopped = () => setStatus('session stopped');
-
-      recognizer.startContinuousRecognitionAsync();
-
-      // Expose for stop() to flush
-      window.__flushBuffers = () => {
-        if (enBuf) {
-          if (enBuildEl) { enBuildEl.classList.remove('partial'); enBuildEl = null; }
-          append(enEl, enBuf, false); enBuf = '';
-        }
-        if (esBuf) {
-          if (esBuildEl) { esBuildEl.classList.remove('partial'); esBuildEl = null; }
-          append(esEl, esBuf, false); esBuf = '';
-        }
-      };
-
-    } catch(err){
-      console.error(err); setStatus('error'); startBtn.disabled = false; stopBtn.disabled = true;
-      alert(err.message || err);
-    }
-  }
-
-  function stop(){
-    stopBtn.disabled = true;
-    clearTimeout(refreshTimer);
-    if (window.__flushBuffers) window.__flushBuffers();
-    if(recognizer){
-      recognizer.stopContinuousRecognitionAsync(() => {
-        recognizer.close(); recognizer = undefined; setStatus('idle');
-        startBtn.disabled = false;
-      }, (e)=>{ console.error('stop error', e); setStatus('idle'); startBtn.disabled = false;});
-    } else { setStatus('idle'); startBtn.disabled = false; }
-  }
-
-  startBtn.addEventListener('click', start);
-  stopBtn.addEventListener('click', stop);
-</script>
-</body>
+      // Init roles
+      if (!IS_HOST) {
+        controlsPanel.style.display = "none"; // hide controls fully
+        followStream();
+      } else {
+        updateBannerLangs(labelFor(recogSel), labelFor(targetSel));
+        setStatus("host ready");
+        postHost("host ready");
+      }
+    </script>
+  </body>
 </html>
