@@ -1,0 +1,221 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Translate app: ECS cluster/service behind existing ALB via host-based rule.
+  Reuses n8n stack exports for VPC, subnets, and ALB security group.
+  ListenerArn can be imported via export name or provided directly.
+
+Parameters:
+  EnvironmentName:
+    Type: String
+    Default: prod
+
+  # ---- Import names coming from your existing n8n stack exports ----
+  VpcExportName:
+    Type: String
+    Default: prod-n8n-VpcId
+  PublicSubnet1ExportName:
+    Type: String
+    Default: prod-n8n-PublicSubnet1Id
+  PublicSubnet2ExportName:
+    Type: String
+    Default: prod-n8n-PublicSubnet2Id
+  AlbSgExportName:
+    Type: String
+    Default: prod-n8n-AlbSgId
+
+  # Either import the HTTPS listener via an export name...
+  HttpsListenerArnExportName:
+    Type: String
+    Default: prod-n8n-HttpsListenerArn
+  # ...or provide the ListenerArn directly (leave empty to use the export above)
+  HttpsListenerArn:
+    Type: String
+    Default: ""
+
+  # App host
+  Hostname:
+    Type: String
+    Default: translate.sote-partners.com
+
+  # Container image
+  ContainerImage:
+    Type: String
+    Description: ECR image URI, e.g. 123456789012.dkr.ecr.us-east-1.amazonaws.com/translate-app:latest
+
+  # Task sizing & count
+  DesiredCount:
+    Type: Number
+    Default: 2
+  CpuUnits:
+    Type: Number
+    Default: 256
+  MemoryMiB:
+    Type: Number
+    Default: 512
+  ContainerPort:
+    Type: Number
+    Default: 3000
+
+  # App configuration
+  AzSpeechKeyParamName:
+    Type: String
+    Default: /translate/az_speech_key
+  AzSpeechRegion:
+    Type: String
+    Default: eastus
+
+Conditions:
+  UseImportedListener: !Equals [!Ref HttpsListenerArn, ""]
+
+Resources:
+  Cluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: !Sub "${EnvironmentName}-translate-cluster"
+
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/ecs/${EnvironmentName}-translate"
+      RetentionInDays: 30
+
+  TaskExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+      Policies:
+        - PolicyName: SSMGetParameters
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - ssm:GetParameter
+                  - ssm:GetParameters
+                Resource: "*"
+
+  TaskRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+
+  TaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Sub "${EnvironmentName}-translate"
+      Cpu: !Ref CpuUnits
+      Memory: !Ref MemoryMiB
+      NetworkMode: awsvpc
+      RequiresCompatibilities: [FARGATE]
+      ExecutionRoleArn: !GetAtt TaskExecutionRole.Arn
+      TaskRoleArn: !GetAtt TaskRole.Arn
+      ContainerDefinitions:
+        - Name: app
+          Image: !Ref ContainerImage
+          PortMappings:
+            - ContainerPort: !Ref ContainerPort
+              Protocol: tcp
+          Essential: true
+          Environment:
+            - Name: NODE_ENV
+              Value: production
+            - Name: AZ_SPEECH_REGION
+              Value: !Ref AzSpeechRegion
+          Secrets:
+            - Name: AZ_SPEECH_KEY
+              ValueFrom: !Ref AzSpeechKeyParamName
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref LogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: app
+
+  ServiceSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Allow ALB to connect to translate ECS tasks
+      VpcId:
+        Fn::ImportValue: !Ref VpcExportName
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: !Ref ContainerPort
+          ToPort: !Ref ContainerPort
+          SourceSecurityGroupId:
+            Fn::ImportValue: !Ref AlbSgExportName
+
+  TargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      VpcId:
+        Fn::ImportValue: !Ref VpcExportName
+      TargetType: ip
+      Protocol: HTTP
+      Port: !Ref ContainerPort
+      HealthCheckProtocol: HTTP
+      # You can switch to /health if you prefer.
+      HealthCheckPath: /
+      Matcher:
+        HttpCode: 200-399
+
+  ListenerRule:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !If
+        - UseImportedListener
+        - { Fn::ImportValue: !Ref HttpsListenerArnExportName }
+        - !Ref HttpsListenerArn
+      Priority: 31010
+      Conditions:
+        - Field: host-header
+          Values: [!Ref Hostname]
+      Actions:
+        - Type: forward
+          TargetGroupArn: !Ref TargetGroup
+
+  Service:
+    Type: AWS::ECS::Service
+    DependsOn: ListenerRule
+    Properties:
+      Cluster: !Ref Cluster
+      LaunchType: FARGATE
+      DesiredCount: !Ref DesiredCount
+      EnableExecuteCommand: false
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          SecurityGroups: [!Ref ServiceSecurityGroup]
+          Subnets:
+            - Fn::ImportValue: !Ref PublicSubnet1ExportName
+            - Fn::ImportValue: !Ref PublicSubnet2ExportName
+      LoadBalancers:
+        - ContainerName: app
+          ContainerPort: !Ref ContainerPort
+          TargetGroupArn: !Ref TargetGroup
+      TaskDefinition: !Ref TaskDefinition
+      HealthCheckGracePeriodSeconds: 60
+
+Outputs:
+  ClusterName:
+    Description: ECS Cluster name
+    Value: !Ref Cluster
+  ServiceName:
+    Description: ECS Service logical name
+    Value: !Ref Service
+  TargetGroupArn:
+    Description: Target group ARN
+    Value: !Ref TargetGroup

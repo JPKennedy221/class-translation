@@ -245,11 +245,21 @@
         startedAt = 0;
 
       async function getAuth() {
-        const res = await fetch(TOKEN_URL, { cache: "no-store" });
-        if (!res.ok) throw new Error("Failed to fetch token");
-        return res.json(); // { token, region }
+        const res = await fetch("/token", {
+          method: "POST",
+          cache: "no-store",
+          body: "", // ensures Content-Length: 0
+        });
+        if (!res.ok) {
+          const text = await res.text().catch(() => "");
+          throw new Error(`Token fetch ${res.status}: ${text}`);
+        }
+        const json = await res.json();
+        if (!json?.token) throw new Error("No token in response");
+        return json; // { token, region }
       }
-      function scheduleTokenRefresh(intervalMs = 9 * 60 * 1000) {
+
+      function scheduleTokenRefresh(intervalMs = 420 * 60 * 1000) {
         clearTimeout(refreshTimer);
         refreshTimer = setTimeout(async () => {
           try {
